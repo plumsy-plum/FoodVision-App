@@ -31,6 +31,11 @@ class FoodProvider with ChangeNotifier {
   }
 
   Future<void> fetchDailyFoodLog() async {
+    if (userId.isEmpty) {
+      print('Error: userId is empty');
+      _setLoading(false);
+      return;
+    }
     _setLoading(true);
     try {
       final userDoc = await _firestore.collection('users').doc(userId).get();
@@ -69,6 +74,11 @@ class FoodProvider with ChangeNotifier {
   }
 
   Future<void> logConsumedFood(ConsumedFood food) async {
+    if (userId.isEmpty) {
+      print('Error: userId is empty');
+      _setError('User ID not available');
+      return;
+    }
     try {
       final docRef = _firestore
           .collection('users')
@@ -97,6 +107,11 @@ class FoodProvider with ChangeNotifier {
   }
 
   Future<void> fetchFoodLog() async {
+    if (userId.isEmpty) {
+      print('Error: userId is empty');
+      _setLoading(false);
+      return;
+    }
     _setLoading(true);
     try {
       final snapshot = await _firestore
@@ -119,6 +134,11 @@ class FoodProvider with ChangeNotifier {
   }
 
   Future<void> logFood(Food food) async {
+    if (userId.isEmpty) {
+      print('Error: userId is empty');
+      _setError('User ID not available');
+      return;
+    }
     try {
       final docRef = _firestore
           .collection('users')
@@ -136,6 +156,11 @@ class FoodProvider with ChangeNotifier {
   }
 
   Future<void> deleteFood(Food food) async {
+    if (userId.isEmpty) {
+      print('Error: userId is empty');
+      _setError('User ID not available');
+      return;
+    }
     try {
       final querySnapshot = await _firestore
           .collection('users')

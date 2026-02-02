@@ -22,6 +22,10 @@ class WaterProvider with ChangeNotifier {
 
   /// Fetch water log from Firestore
   Future<void> fetchWaterLog() async {
+    if (userId == null || userId.isEmpty) {
+      print('Error: userId is empty');
+      return;
+    }
     try {
       final snapshot = await _firestore
           .collection('users')
@@ -52,6 +56,7 @@ class WaterProvider with ChangeNotifier {
 
   /// Set new target water consumption
   void setTargetWaterConsumption(double targetWater) {
+    if (userId == null || userId.isEmpty) return;
     _waterLog.targetWaterConsumption = targetWater;
     notifyListeners();
 
@@ -62,6 +67,10 @@ class WaterProvider with ChangeNotifier {
 
   /// Log water intake and update Firestore
   Future<void> logWater(double amount) async {
+    if (userId == null || userId.isEmpty) {
+      print('Error: userId is empty');
+      return;
+    }
     _waterLog.logWaterIntake(amount);
     notifyListeners();
 
@@ -81,6 +90,10 @@ class WaterProvider with ChangeNotifier {
 
   /// Reset daily water log
   Future<void> resetDailyWaterLog() async {
+    if (userId == null || userId.isEmpty) {
+      print('Error: userId is empty');
+      return;
+    }
     _waterLog.currentWaterConsumption = 0;
     try {
       await _firestore.collection('users').doc(userId).update({

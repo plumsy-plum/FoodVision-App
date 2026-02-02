@@ -58,19 +58,19 @@ class CustomUser {
   double getDailyCaloryIntake() {
     return consumedFoodLog!.fold(0, (total, food) => total + food.calories);
   }
-// Calculate total daily carbs
+  // Calculate total daily carbs
   double getDailyCarbs() {
-    return consumedFoodLog?.fold(0.0, (total, food) => total! + (food.carbs ?? 0.0)) ?? 0.0;
+    return consumedFoodLog?.fold<double>(0.0, (double total, food) => total + (food.carbs ?? 0.0)) ?? 0.0;
   }
 
   // Calculate total daily fats
   double getDailyFats() {
-    return consumedFoodLog?.fold(0.0, (total, food) => total! + (food.fat ?? 0.0)) ?? 0.0;
+    return consumedFoodLog?.fold<double>(0.0, (double total, food) => total + (food.fat ?? 0.0)) ?? 0.0;
   }
 
   // Calculate total daily protein
   double getDailyProtein() {
-    return consumedFoodLog?.fold(0.0, (total, food) => total! + (food.protein ?? 0.0)) ?? 0.0;
+    return consumedFoodLog?.fold<double>(0.0, (double total, food) => total + (food.protein ?? 0.0)) ?? 0.0;
   }
   // Convert CustomUser to a map for Firestore
   Map<String, dynamic> toMap() {
@@ -109,11 +109,11 @@ class CustomUser {
     return CustomUser(
       id: data['id'] ?? '',
       name: data['name'] ?? 'Unknown',
-      age: data['age'] ?? 0,
-      weight: (data['weight'] ?? 0.0).toDouble(),
-      height: (data['height'] ?? 0.0).toDouble(),
+      age: (data['age'] is int ? data['age'] : (data['age'] as num?)?.toInt() ?? 0),
+      weight: (data['weight'] ?? 0).toDouble(),
+      height: (data['height'] ?? 0).toDouble(),
       waterLog: data['waterLog'] != null ? Water.fromMap(data['waterLog']) : Water(),
-      targetCalories: data['targetCalories'] ?? 2000,
+      targetCalories: (data['targetCalories'] is int ? data['targetCalories'] : (data['targetCalories'] as num?)?.toInt() ?? 2000),
       profileImageUrl: data['profileImageUrl'],
       email: data['email'] ?? '',
       role: data['role'] ?? 'USER',

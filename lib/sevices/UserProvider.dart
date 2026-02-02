@@ -57,14 +57,14 @@ class UserProvider with ChangeNotifier {
   }
 
   Future<void> loadCurrentUserData() async {
-    if (_userId == null) {
-      print("Error: User ID is null.");
+    if (_userId == null || _userId!.isEmpty) {
+      print("Error: User ID is null or empty.");
       return;
     }
 
     try {
       // Fetch the user's document from Firestore
-      final userDoc = await _firestore.collection('users').doc(_userId).get();
+      final userDoc = await _firestore.collection('users').doc(_userId!).get();
 
       if (userDoc.exists) {
         print("User data retrieved: ${userDoc.data()}");
@@ -85,12 +85,12 @@ class UserProvider with ChangeNotifier {
   }
 
   Future<void> loadUserData() async {
-    if (_userId == null) {
-      print("Error: User ID is null.");
+    if (_userId == null || _userId!.isEmpty) {
+      print("Error: User ID is null or empty.");
       return;
     }
     try {
-      DocumentSnapshot userDoc = await _firestore.collection('users').doc(_userId).get();
+      DocumentSnapshot userDoc = await _firestore.collection('users').doc(_userId!).get();
       if (userDoc.exists) {
         _user = await CustomUser.fromFirestore(userDoc.data() as Map<String, dynamic>, _userId!);
         await fetchFoodLog();

@@ -86,13 +86,12 @@ class StepTrackerProvider with ChangeNotifier {
 
   Future<void> _restartTracking({bool forcePermissionPrompt = false}) async {
     if (!_isMobilePlatform || _isInitializing) return;
-    _isInitializing = true;
-    await _stopTracking();
-
     if (_userId == null || _userId!.isEmpty) {
       _isInitializing = false;
       return;
     }
+    _isInitializing = true;
+    await _stopTracking();
 
     await _loadPersistedState();
     final hasPermission =
@@ -213,7 +212,10 @@ class StepTrackerProvider with ChangeNotifier {
   }
 
   Future<void> _syncToFirestore() async {
-    if (_userId == null || _userId!.isEmpty) return;
+    if (_userId == null || _userId!.isEmpty) {
+      debugPrint('Cannot sync to Firestore: userId is null or empty');
+      return;
+    }
     try {
       await _firestore
           .collection('users')
@@ -238,7 +240,10 @@ class StepTrackerProvider with ChangeNotifier {
   }
 
   Future<void> _refreshWeeklySteps() async {
-    if (_userId == null || _userId!.isEmpty) return;
+    if (_userId == null || _userId!.isEmpty) {
+      debugPrint('Cannot refresh weekly steps: userId is null or empty');
+      return;
+    }
     try {
       final snapshot = await _firestore
           .collection('users')

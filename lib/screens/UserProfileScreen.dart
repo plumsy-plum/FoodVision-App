@@ -49,9 +49,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   return _buildErrorState('Error loading user data', theme);
                 }
 
-                final user = userProvider.user;
+                final user = userProvider.user ?? userProvider.currentUser;
                 if (user == null) {
-                  return _buildErrorState('No user data available', theme);
+                  return _buildErrorState('No user data available. Please log in again.', theme);
                 }
 
                 return SingleChildScrollView(

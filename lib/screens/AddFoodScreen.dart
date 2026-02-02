@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../modals/Food.dart';
@@ -28,12 +30,82 @@ class _AddFoodDialogState extends State<AddFoodDialog> {
   File? _imageFile;
   final ImagePicker _picker = ImagePicker();
   bool _isUploading = false;
+  bool _isAiProcessing = false;
 
   Future<void> _pickImage() async {
     final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
     if (pickedFile != null) {
       setState(() {
         _imageFile = File(pickedFile.path);
+      });
+    }
+  }
+
+  Future<void> _scanFoodWithAI() async {
+    try {
+      setState(() {
+        _isAiProcessing = true;
+      });
+
+      // Capture image from camera
+      final pickedFile = await _picker.pickImage(source: ImageSource.camera, imageQuality: 85);
+      if (pickedFile == null) return;
+
+      setState(() {
+        _imageFile = File(pickedFile.path);
+      });
+
+      final bytes = await pickedFile.readAsBytes();
+
+      // Initialize Gemini Model
+      final model = GenerativeModel(
+        model: 'gemini-1.5-flash',
+        apiKey: 'AIzaSyAPdlO0uCcK3UUELBxesjyHG_SqvQPraRg', // Hardcoded for demo
+      );
+
+      // Create multimodal content (Text + Image)
+      final content = [
+        Content.multi([
+          TextPart('Identify the food in this image and return only a JSON object with keys: foodName, calories (int), protein (double), fat (double), carbs (double), and foodWeight (double)'),
+          DataPart('image/jpeg', bytes),
+        ])
+      ];
+
+      // Generate response
+      final response = await model.generateContent(content);
+      final aiText = response.text ?? '';
+
+      // Clean the response (remove markdown if present)
+      final start = aiText.indexOf('{');
+      final end = aiText.lastIndexOf('}');
+      
+      if (start != -1 && end != -1 && end > start) {
+        final jsonString = aiText.substring(start, end + 1);
+        final Map<String, dynamic> data = jsonDecode(jsonString);
+
+        // Update controllers with AI data
+        setState(() {
+          foodNameController.text = (data['foodName'] ?? '').toString();
+          caloriesController.text = (data['calories'] ?? '0').toString();
+          proteinController.text = (data['protein'] ?? '0.0').toString();
+          fatController.text = (data['fat'] ?? '0.0').toString();
+          carbsController.text = (data['carbs'] ?? '0.0').toString();
+          foodWeightController.text = (data['foodWeight'] ?? '100.0').toString();
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('AI Scan successful!'))
+        );
+      } else {
+        throw Exception('AI did not return a valid data format.');
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('AI scan failed: $e'))
+      );
+    } finally {
+      setState(() {
+        _isAiProcessing = false;
       });
     }
   }
@@ -112,42 +184,57 @@ class _AddFoodDialogState extends State<AddFoodDialog> {
                   ),
                 ),
                 SizedBox(height: 20),
-                GestureDetector(
-                  onTap: _pickImage,
-                  child: Stack(
-                    children: [
-                      Container(
-                        height: 180,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[200],
-                          borderRadius: BorderRadius.circular(10),
-                          image: _imageFile != null
-                              ? DecorationImage(
-                            image: FileImage(_imageFile!),
-                            fit: BoxFit.cover,
-                          )
+                Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: _pickImage,
+                        child: Container(
+                          height: 180,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[200],
+                            borderRadius: BorderRadius.circular(10),
+                            image: _imageFile != null
+                                ? DecorationImage(
+                                    image: FileImage(_imageFile!),
+                                    fit: BoxFit.cover,
+                                  )
+                                : null,
+                          ),
+                          child: _imageFile == null
+                              ? Center(
+                                  child: Icon(Icons.camera_alt,
+                                      size: 50, color: Colors.grey[800]),
+                                )
                               : null,
                         ),
-                        child: _imageFile == null
-                            ? Center(
-                          child: Icon(Icons.camera_alt,
-                              size: 50, color: Colors.grey[800]),
-                        )
-                            : null,
                       ),
-                      if (_imageFile != null)
-                        Positioned(
-                          bottom: 10,
-                          right: 10,
-                          child: CircleAvatar(
-                            backgroundColor: Colors.white,
-                            radius: 20,
-                            child: Icon(Icons.edit, color: Colors.blue),
-                          ),
-                        ),
-                    ],
-                  ),
+                    ),
+                    SizedBox(width: 12),
+                    Column(
+                      children: [
+                        _isAiProcessing
+                            ? Container(
+                                height: 48,
+                                width: 48,
+                                padding: EdgeInsets.all(8),
+                                child: CircularProgressIndicator(),
+                              )
+                            : IconButton(
+                                onPressed: _scanFoodWithAI,
+                                icon: Icon(Icons.smart_toy),
+                                color: Colors.white,
+                                iconSize: 32,
+                                tooltip: 'AI Scan',
+                              ),
+                        SizedBox(height: 6),
+                        Text(
+                          'AI Scan',
+                          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
+                        )
+                      ],
+                    )
+                  ],
                 ),
                 SizedBox(height: 20),
                 _buildTextField(
